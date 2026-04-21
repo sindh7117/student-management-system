@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Management</title>
+</head>
+<body>
+
+<h2>Add Student</h2>
+
+<input type="text" id="name" placeholder="Name"><br><br>
+<input type="text" id="department" placeholder="Department"><br><br>
+<input type="email" id="email" placeholder="Email"><br><br>
+
+<button onclick="addStudent()">Add Student</button>
+
+<h2>All Students</h2>
+<button onclick="getStudents()">Load Students</button>
+
+<ul id="studentList"></ul>
+
+<script>
+
+const baseURL = "http://localhost:8080/students";
+
+
+function addStudent() {
+    const student = {
+        name: document.getElementById("name").value,
+        department: document.getElementById("department").value,
+        email: document.getElementById("email").value
+    };
+
+    fetch(baseURL + "/add", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(student)
+    })
+    .then(() => {
+        alert("Student Added!");
+        getStudents();
+
+        // clear form
+        document.getElementById("name").value = "";
+        document.getElementById("department").value = "";
+        document.getElementById("email").value = "";
+    });
+}
+
+
+function getStudents() {
+    fetch(baseURL + "/all")
+    .then(res => res.json())
+    .then(data => {
+        const list = document.getElementById("studentList");
+        list.innerHTML = "";
+
+        data.forEach(s => {
+            list.innerHTML += `
+                <li>
+                    ${s.name} - ${s.department} - ${s.email}
+                    <button onclick="deleteStudent(${s.id})">Delete</button>
+                </li>
+            `;
+        });
+    });
+}
+
+
+function deleteStudent(id){
+    fetch(baseURL + "/delete/" + id, {
+        method: "DELETE"
+    })
+    .then(() => {
+        alert("Deleted!");
+        getStudents();
+    });
+}
+
+</script>
+
+</body>
+</html>
