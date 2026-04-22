@@ -3,78 +3,157 @@
 <head>
     <title>Student Management</title>
 </head>
-<body>
+<body style="font-family: Arial; padding:20px;">
 
-<h2>Add Student</h2>
+<h2>🎓 Student Management System</h2>
 
-<input type="text" id="name" placeholder="Name"><br><br>
-<input type="text" id="department" placeholder="Department"><br><br>
-<input type="email" id="email" placeholder="Email"><br><br>
+<!-- LOGIN -->
+<div id="loginDiv">
+    <h3>Login</h3>
+    <input type="text" id="username" placeholder="Username"><br><br>
+    <input type="password" id="password" placeholder="Password"><br><br>
+    <button onclick="login()">Login</button>
+    <p id="loginMsg" style="color:red;"></p>
+</div>
 
-<button onclick="addStudent()">Add Student</button>
+<!-- MAIN -->
+<div id="mainDiv" style="display:none;">
 
-<h2>All Students</h2>
-<button onclick="getStudents()">Load Students</button>
+    <h3>Add Student</h3>
+    <input type="text" id="name" placeholder="Name">
+    <input type="text" id="email" placeholder="Email">
+    <input type="text" id="dept" placeholder="Department">
+    <input type="text" id="attendance" placeholder="Attendance %">
+    <button onclick="addStudent()">Save</button>
 
-<ul id="studentList"></ul>
+    <br><br>
+
+    <!-- SEARCH -->
+    <input type="text" id="searchInput" placeholder="Search..."
+           onkeyup="searchStudent()" style="padding:8px; width:250px;">
+
+    <br><br>
+
+    <!-- TABLE -->
+    <table border="1" id="studentTable" cellpadding="10">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Department</th>
+                <th>Attendance</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+
+</div>
 
 <script>
 
-const baseURL = "http://localhost:8080/students";
+let students = [];
+let editIndex = null;
 
+// LOGIN
+function login() {
+    let user = document.getElementById("username").value;
+    let pass = document.getElementById("password").value;
 
+    if (user === "admin" && pass === "1234") {
+        document.getElementById("loginDiv").style.display = "none";
+        document.getElementById("mainDiv").style.display = "block";
+        loadStudents();
+    } else {
+        document.getElementById("loginMsg").innerText = "Invalid login";
+    }
+}
+
+// LOAD FROM STORAGE
+function loadStudents() {
+    let data = localStorage.getItem("students");
+    if (data) {
+        students = JSON.parse(data);
+        displayStudents();
+    }
+}
+
+// SAVE TO STORAGE
+function saveStudents() {
+    localStorage.setItem("students", JSON.stringify(students));
+}
+
+// ADD / UPDATE
 function addStudent() {
-    const student = {
-        name: document.getElementById("name").value,
-        department: document.getElementById("department").value,
-        email: document.getElementById("email").value
-    };
+    let name = document.getElementById("name").value;
+    let email = document.getElementById("email").value;
+    let dept = document.getElementById("dept").value;
+    let attendance = document.getElementById("attendance").value;
 
-    fetch(baseURL + "/add", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(student)
-    })
-    .then(() => {
-        alert("Student Added!");
-        getStudents();
+    let student = { name, email, dept, attendance };
 
-        // clear form
-        document.getElementById("name").value = "";
-        document.getElementById("department").value = "";
-        document.getElementById("email").value = "";
+    if (editIndex !== null) {
+        students[editIndex] = student;
+        editIndex = null;
+    } else {
+        students.push(student);
+    }
+
+    saveStudents();
+    displayStudents();
+
+    document.getElementById("name").value = "";
+    document.getElementById("email").value = "";
+    document.getElementById("dept").value = "";
+    document.getElementById("attendance").value = "";
+}
+
+// DISPLAY
+function displayStudents() {
+    let table = document.getElementById("tableBody");
+    table.innerHTML = "";
+
+    students.forEach((s, index) => {
+        table.innerHTML += `
+        <tr>
+            <td>${s.name}</td>
+            <td>${s.email}</td>
+            <td>${s.dept}</td>
+            <td>${s.attendance}</td>
+            <td>
+                <button onclick="editStudent(${index})">Edit</button>
+                <button onclick="deleteStudent(${index})">Delete</button>
+            </td>
+        </tr>`;
     });
 }
 
-
-function getStudents() {
-    fetch(baseURL + "/all")
-    .then(res => res.json())
-    .then(data => {
-        const list = document.getElementById("studentList");
-        list.innerHTML = "";
-
-        data.forEach(s => {
-            list.innerHTML += `
-                <li>
-                    ${s.name} - ${s.department} - ${s.email}
-                    <button onclick="deleteStudent(${s.id})">Delete</button>
-                </li>
-            `;
-        });
-    });
+// DELETE
+function deleteStudent(index) {
+    students.splice(index, 1);
+    saveStudents();
+    displayStudents();
 }
 
+// EDIT
+function editStudent(index) {
+    let s = students[index];
 
-function deleteStudent(id){
-    fetch(baseURL + "/delete/" + id, {
-        method: "DELETE"
-    })
-    .then(() => {
-        alert("Deleted!");
-        getStudents();
+    document.getElementById("name").value = s.name;
+    document.getElementById("email").value = s.email;
+    document.getElementById("dept").value = s.dept;
+    document.getElementById("attendance").value = s.attendance;
+
+    editIndex = index;
+}
+
+// SEARCH
+function searchStudent() {
+    let input = document.getElementById("searchInput").value.toLowerCase();
+    let rows = document.querySelectorAll("#tableBody tr");
+
+    rows.forEach(row => {
+        row.style.display = row.innerText.toLowerCase().includes(input) ? "" : "none";
     });
 }
 
